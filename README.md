@@ -258,8 +258,15 @@ Casi siempre es un paquete que cambió de nombre en Debian. Copiame el error y l
 ajusto. También puede ser falta de espacio en el runner (raro).
 
 **El run falla en "Abrir el túnel público"**
-Cloudflare a veces no entrega URL rápida. Volvé a correr el workflow. Si persiste,
-mirá `/tmp/cloudflared.log` (el paso lo imprime).
+Cloudflare a veces responde `429 Too Many Requests` a los túneles rápidos
+(pasa si pedís varios seguidos). El workflow ya reintenta 3 veces y después cae
+a los túneles de respaldo `localhost.run` y `serveo.net`. Si los tres fallan,
+el log muestra el detalle de cada uno.
+
+**El link no aparece en el Summary**
+Mientras el run está en curso, el Summary se ve en la página del run; el URL
+también queda como estado del commit (`pc-virtual`) y en el log del paso
+**Abrir el túnel público** (línea `Link: ...`).
 
 **"No se puede conectar" en noVNC**
 1. ¿El paso **Arrancar el escritorio** terminó bien?

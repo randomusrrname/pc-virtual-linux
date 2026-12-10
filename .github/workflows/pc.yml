@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 # Un solo escritorio a la vez por repo (evita duplicar minutos y links).
 concurrency:
@@ -165,6 +166,19 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "Link: ${LINK}"
+
+      - name: Publicar el link
+        if: env.URL != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Queda como estado del commit, así se puede leer por API mientras corre.
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+            -f state=success \
+            -f "context=pc-virtual" \
+            -f "description=Escritorio: ${URL}" \
+            -f "target_url=${URL}/vnc.html?autoconnect=1&resize=scale" \
+            > /dev/null || true
 
       - name: Mantener encendida
         run: |
