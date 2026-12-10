@@ -1,0 +1,147 @@
+name: PC Virtual
+
+# Escritorio Debian + Openbox en el navegador, sin instalar nada.
+# Al terminar el run se apaga y el link se pierde (no hay persistencia).
+
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "Horas que queda encendida"
+        required: true
+        default: "2"
+        type: choice
+        options: ["1", "2", "3", "4", "5"]
+      resolution:
+        description: "Resolución del escritorio"
+        required: true
+        default: "1280x800"
+        type: choice
+        options: ["1280x800", "1366x768", "1600x900", "1920x1080"]
+
+permissions:
+  contents: read
+
+# Un solo escritorio a la vez por repo (evita duplicar minutos y links).
+concurrency:
+  group: pc-virtual
+  cancel-in-progress: false
+
+jobs:
+  escritorio:
+    name: Debian + Openbox (noVNC)
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Comprobar el secreto VNC_PASSWORD
+        env:
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VNC_PASSWORD}" ]; then
+            echo "::error title=Falta el secreto::Creá VNC_PASSWORD en Settings > Secrets and variables > Actions > New repository secret."
+            exit 1
+          fi
+          if [ "${#VNC_PASSWORD}" -lt 8 ]; then
+            echo "::error title=Contraseña muy corta::VNC_PASSWORD necesita al menos 8 caracteres."
+            exit 1
+          fi
+          echo "Contraseña configurada (${#VNC_PASSWORD} caracteres)."
+
+      - name: Construir la imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          tags: pc-virtual-linux:latest
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Arrancar el escritorio
+        env:
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+          SCREEN_GEOMETRY: ${{ inputs.resolution }}x24
+        run: |
+          set -euo pipefail
+          docker compose up -d --no-build
+
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8006/vnc.html; then
+              echo "noVNC responde."
+              break
+            fi
+            sleep 2
+          done
+
+          docker compose ps
+          if ! curl -fsS -o /dev/null http://127.0.0.1:8006/vnc.html; then
+            echo "::error title=noVNC no responde::Revisá los logs de abajo."
+            docker compose logs --tail=200
+            exit 1
+          fi
+
+      - name: Abrir el túnel público
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/cloudflared.deb \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+          sudo dpkg -i /tmp/cloudflared.deb > /dev/null
+
+          nohup cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8006 \
+            > /tmp/cloudflared.log 2>&1 &
+
+          URL=""
+          for _ in $(seq 1 45); do
+            URL="$(grep -Eo 'https://[A-Za-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n1 || true)"
+            [ -n "${URL}" ] && break
+            sleep 2
+          done
+
+          if [ -z "${URL}" ]; then
+            echo "::error title=Sin túnel::cloudflared no devolvió una URL."
+            cat /tmp/cloudflared.log
+            exit 1
+          fi
+
+          echo "URL=${URL}" >> "$GITHUB_ENV"
+          LINK="${URL}/vnc.html?autoconnect=1&resize=scale"
+
+          {
+            echo "## 🖥️ Escritorio listo"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| **Link** | [Abrir el escritorio](${LINK}) |"
+            echo "| **Contraseña** | la del secreto \`VNC_PASSWORD\` |"
+            echo "| **Duración** | ${{ inputs.hours }} h (o hasta que canceles) |"
+            echo "| **Resolución** | ${{ inputs.resolution }} |"
+            echo ""
+            echo "> El link deja de funcionar cuando termina el run y nada de lo que guardes se conserva."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Link: ${LINK}"
+
+      - name: Mantener encendida
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + ${{ inputs.hours }} * 3600 ))
+          while [ "$(date +%s)" -lt "${deadline}" ]; do
+            sleep 60
+            if ! docker compose ps --status running --services | grep -qx pc; then
+              echo "::error title=El contenedor se detuvo::Revisá los logs."
+              docker compose logs --tail=200
+              exit 1
+            fi
+            echo "Sigue encendida. Link: ${URL}"
+          done
+          echo "Se cumplieron las ${{ inputs.hours }} h. Apagando."
+
+      - name: Apagar
+        if: always()
+        run: |
+          docker compose down -v || true
+          pkill -f 'cloudflared tunnel' || true

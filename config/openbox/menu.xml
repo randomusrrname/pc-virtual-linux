@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Menú que aparece con click derecho en el escritorio. -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+
+  <menu id="root-menu" label="Escritorio">
+    <item label="Navegador (Firefox)">
+      <action name="Execute"><command>firefox-esr</command></action>
+    </item>
+    <item label="Terminal">
+      <action name="Execute"><command>lxterminal</command></action>
+    </item>
+    <item label="Archivos">
+      <action name="Execute"><command>pcmanfm</command></action>
+    </item>
+    <separator />
+    <item label="Lanzador de programas (Win+r)">
+      <action name="Execute"><command>dmenu_run</command></action>
+    </item>
+    <menu id="desktops" label="Escritorios">
+      <item label="Principal">
+        <action name="GoToDesktop"><to>1</to></action>
+      </item>
+      <item label="Extra">
+        <action name="GoToDesktop"><to>2</to></action>
+      </item>
+    </menu>
+    <separator />
+    <item label="Reiniciar Openbox">
+      <action name="Execute"><command>openbox --restart</command></action>
+    </item>
+  </menu>
+
+</openbox_menu>

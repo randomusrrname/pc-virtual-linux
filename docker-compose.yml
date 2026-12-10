@@ -1,0 +1,22 @@
+services:
+  pc:
+    build: .
+    image: pc-virtual-linux:latest
+    container_name: pc-virtual-linux
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${NOVNC_PORT:-8006}:8006"
+    environment:
+      VNC_PASSWORD: "${VNC_PASSWORD:-}"
+      SCREEN_GEOMETRY: "${SCREEN_GEOMETRY:-1280x800x24}"
+      AUTOSTART_CMD: "${AUTOSTART_CMD:-}"
+      TZ: "${TZ:-UTC}"
+    volumes:
+      # Todo lo que guardes en /home/user sobrevive a los reinicios.
+      - pc-home:/home/user
+    # Firefox necesita memoria compartida; el default de Docker (64 MB) es poco.
+    shm_size: "512m"
+
+volumes:
+  pc-home:

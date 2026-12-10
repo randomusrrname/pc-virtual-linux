@@ -1,0 +1,6 @@
+# Todo el repo con LF: el entrypoint.sh se ejecuta dentro de un contenedor Linux
+# y un CRLF en el shebang rompe el arranque.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary

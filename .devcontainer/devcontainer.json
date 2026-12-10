@@ -1,0 +1,22 @@
+{
+  "name": "pc-virtual-linux (Debian + Openbox)",
+  "image": "mcr.microsoft.com/devcontainers/base:debian",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postCreateCommand": "docker compose up -d --build",
+  "postStartCommand": "docker compose up -d",
+  "forwardPorts": [8006],
+  "portsAttributes": {
+    "8006": {
+      "label": "Escritorio (noVNC)",
+      "onAutoForward": "openPreview",
+      "visibility": "public"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": []
+    }
+  }
+}
