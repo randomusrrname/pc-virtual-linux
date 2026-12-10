@@ -113,6 +113,9 @@ jobs:
           echo "URL=${URL}" >> "$GITHUB_ENV"
           LINK="${URL}/vnc.html?autoconnect=1&resize=scale"
 
+          # Aviso visible en el run (y legible por la API mientras corre).
+          echo "::notice title=Escritorio listo::${LINK}"
+
           {
             echo "## 🖥️ Escritorio listo"
             echo ""
