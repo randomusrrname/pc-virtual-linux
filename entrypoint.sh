@@ -70,6 +70,16 @@ fi
 xdg-user-dirs-update > /dev/null 2>&1 || true
 xsetroot -solid "#1b2233" 2> /dev/null || true
 
+# --- Portapapeles ------------------------------------------------------------
+# autocutsel mantiene sincronizadas las selecciones X (CLIPBOARD y PRIMARY)
+# para que x11vnc pueda intercambiar el portapapeles con noVNC en los dos
+# sentidos. Sin esto, copiar en la VM a veces no llega al navegador.
+if command -v autocutsel > /dev/null 2>&1; then
+    log "autocutsel (portapapeles)"
+    autocutsel -fork > "$HOME/.vnc/autocutsel.log" 2>&1 || true
+    autocutsel -selection PRIMARY -fork >> "$HOME/.vnc/autocutsel.log" 2>&1 || true
+fi
+
 log "Openbox"
 openbox > "$HOME/.vnc/openbox.log" 2>&1 &
 OB_PID=$!

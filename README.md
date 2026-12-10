@@ -19,6 +19,7 @@ contenedor Linux con Xvfb + x11vnc + noVNC.
 - [Opción B: Docker local](#opción-b-docker-local)
 - [Opción C: Codespaces](#opción-c-codespaces)
 - [Contraseña y seguridad](#contraseña-y-seguridad)
+- [Portapapeles](#portapapeles)
 - [Atajos de teclado](#atajos-de-teclado)
 - [Personalización](#personalización)
 - [Estructura del repo](#estructura-del-repo)
@@ -156,6 +157,24 @@ Codespaces tiene cuota gratuita limitada; revisá tu plan.
   paquetes). Es un sandbox descartable: no guardes secretos reales ahí.
 
 ---
+
+## Portapapeles
+
+El navegador no deja que noVNC lea el portapapeles del sistema sin permiso, así
+que se usa el panel lateral:
+
+1. Copiá el texto en tu PC.
+2. Abrí la barra lateral de noVNC (la flecha arriba a la izquierda) y entrá a la
+   pestaña **Clipboard**.
+3. Pegá el texto ahí y pulsá **Send**.
+4. En la terminal de la VM pegá con `Ctrl + Shift + V` (o con el botón del medio
+   del mouse).
+
+Para copiar **desde** la VM: seleccioná el texto, abrí el panel **Clipboard**,
+copialo desde ahí y pegalo en tu PC.
+
+La imagen incluye `autocutsel`, que mantiene sincronizadas las selecciones X11
+(CLIPBOARD y PRIMARY) para que el intercambio funcione en ambos sentidos.
 
 ## Atajos de teclado
 

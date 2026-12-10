@@ -27,6 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         dbus-x11 x11-utils x11-xserver-utils xdg-utils xdg-user-dirs \
         fonts-dejavu-core fonts-liberation \
         tzdata ca-certificates curl sudo procps \
+        autocutsel \
         nano less unzip \
     && rm -rf /var/lib/apt/lists/*
 
