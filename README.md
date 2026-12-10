@@ -289,6 +289,11 @@ Es el sandbox de Firefox dentro del contenedor. En `docker-compose.yml` agregá:
 
 o en el `Dockerfile`: `ENV MOZ_DISABLE_CONTENT_SANDBOX=1`.
 
+**Veo "Directory listing for /" en el navegador**
+Entraste a la raíz sin la ruta de noVNC. Usá `/vnc.html?autoconnect=1&resize=scale`
+al final del link. Las imágenes nuevas ya traen un `index.html` que redirige
+desde la raíz.
+
 **Pantalla negra**
 Suele ser x11vnc sin arrancar. Mirá `~/.vnc/x11vnc.log`:
 

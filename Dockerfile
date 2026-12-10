@@ -37,6 +37,15 @@ RUN useradd --create-home --shell /bin/bash --uid 1000 user \
     && mkdir -p /home/user/.vnc /home/user/.config \
     && chown -R user:user /home/user
 
+# La raíz (/) muestra un listado de archivos; este index redirige a noVNC.
+RUN printf '%s\n' \
+        '<!DOCTYPE html>' \
+        '<html lang="es"><head><meta charset="utf-8">' \
+        '<meta http-equiv="refresh" content="0; url=vnc.html?autoconnect=1&resize=scale">' \
+        '<title>Escritorio Debian + Openbox</title></head>' \
+        '<body><p><a href="vnc.html?autoconnect=1&resize=scale">Entrar al escritorio</a></p></body></html>' \
+        > /usr/share/novnc/index.html
+
 # Config del escritorio. Se hornea en la imagen; el volumen de /home/user la
 # conserva y podés editarla sin reconstruir (ver README).
 COPY --chown=user:user config/openbox /home/user/.config/openbox
