@@ -90,23 +90,58 @@ jobs:
       - name: Abrir el túnel público
         run: |
           set -euo pipefail
+          URL=""
+
+          # --- Intento 1: cloudflared (con reintentos por rate limit 429) ---
           curl -fsSL -o /tmp/cloudflared.deb \
             https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
           sudo dpkg -i /tmp/cloudflared.deb > /dev/null
 
-          nohup cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8006 \
-            > /tmp/cloudflared.log 2>&1 &
-
-          URL=""
-          for _ in $(seq 1 45); do
-            URL="$(grep -Eo 'https://[A-Za-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n1 || true)"
-            [ -n "${URL}" ] && break
+          for attempt in 1 2 3; do
+            pkill -f 'cloudflared tunnel' || true
             sleep 2
+            nohup cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8006 \
+              > /tmp/cloudflared.log 2>&1 &
+            for _ in $(seq 1 30); do
+              URL="$(grep -Eo 'https://[A-Za-z0-9-]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n1 || true)"
+              [ -n "${URL}" ] && break
+              sleep 2
+            done
+            [ -n "${URL}" ] && break
+            echo "cloudflared intento ${attempt} sin URL. Detalle:"
+            tail -n 5 /tmp/cloudflared.log || true
+            sleep 20
           done
 
+          # --- Intento 2: localhost.run (SSH, sin cuenta) ---
           if [ -z "${URL}" ]; then
-            echo "::error title=Sin túnel::cloudflared no devolvió una URL."
-            cat /tmp/cloudflared.log
+            echo "Probando localhost.run..."
+            nohup ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 \
+              -R 80:localhost:8006 nokey@localhost.run > /tmp/lhr.log 2>&1 &
+            for _ in $(seq 1 30); do
+              URL="$(grep -Eo 'https://[a-z0-9-]+\.(lhr\.life|localhost\.run)' /tmp/lhr.log | head -n1 || true)"
+              [ -n "${URL}" ] && break
+              sleep 2
+            done
+          fi
+
+          # --- Intento 3: serveo.net (SSH, sin cuenta) ---
+          if [ -z "${URL}" ]; then
+            echo "Probando serveo.net..."
+            nohup ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 \
+              -R 80:localhost:8006 serveo.net > /tmp/serveo.log 2>&1 &
+            for _ in $(seq 1 30); do
+              URL="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.serveo\.net' /tmp/serveo.log | head -n1 || true)"
+              [ -n "${URL}" ] && break
+              sleep 2
+            done
+          fi
+
+          if [ -z "${URL}" ]; then
+            echo "::error title=Sin túnel::Ningún proveedor de túnel devolvió una URL."
+            tail -n 20 /tmp/cloudflared.log || true
+            tail -n 20 /tmp/lhr.log || true
+            tail -n 20 /tmp/serveo.log || true
             exit 1
           fi
 
@@ -151,3 +186,5 @@ jobs:
         run: |
           docker compose down -v || true
           pkill -f 'cloudflared tunnel' || true
+          pkill -f 'localhost.run' || true
+          pkill -f 'serveo.net' || true
