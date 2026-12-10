@@ -11,7 +11,7 @@ services:
       VNC_PASSWORD: "${VNC_PASSWORD:-}"
       SCREEN_GEOMETRY: "${SCREEN_GEOMETRY:-1280x800x24}"
       AUTOSTART_CMD: "${AUTOSTART_CMD:-}"
-      TZ: "${TZ:-UTC}"
+      TZ: "${TZ:-America/Argentina/Buenos_Aires}"
     volumes:
       # Todo lo que guardes en /home/user sobrevive a los reinicios.
       - pc-home:/home/user

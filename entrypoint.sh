@@ -129,28 +129,22 @@ cat <<EOF
 EOF
 
 # --- Supervisión -------------------------------------------------------------
-# wait -n vuelve cuando termina cualquier hijo y lo deja en $finished
-# (así también se recolectan los procesos que ya no existen).
+# wait -n vuelve cuando termina cualquier hijo; después confirmamos con
+# kill -0 cuáles siguen vivos, para no cortar el escritorio por un proceso
+# auxiliar (tint2, AUTOSTART_CMD) que se haya cerrado.
 while true; do
-    finished=""
     set +e
-    wait -n -p finished
+    wait -n
     set -e
 
     if [ "$stopping" = 1 ]; then
         exit 0
     fi
 
-    case "${finished:-}" in
-        "$XVFB_PID" | "$OB_PID" | "$VNC_PID" | "$WS_PID")
-            warn "Se detuvo un componente crítico (pid $finished). Logs en $HOME/.vnc/"
+    for pid in "$XVFB_PID" "$OB_PID" "$VNC_PID" "$WS_PID"; do
+        if ! kill -0 "$pid" 2> /dev/null; then
+            warn "Se detuvo un componente crítico (pid $pid). Logs en $HOME/.vnc/"
             exit 1
-            ;;
-        "")
-            sleep 1
-            ;;
-        *)
-            log "Un programa auxiliar terminó (pid $finished); el escritorio sigue."
-            ;;
-    esac
+        fi
+    done
 done

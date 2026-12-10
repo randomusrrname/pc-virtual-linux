@@ -52,6 +52,9 @@ jobs:
           fi
           echo "Contraseña configurada (${#VNC_PASSWORD} caracteres)."
 
+      - name: Preparar buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Construir la imagen
         uses: docker/build-push-action@v6
         with:

@@ -185,6 +185,11 @@ En noVNC, la tecla `Win` se manda con el botón del teclado de la barra lateral
 - Actions: se elige en el formulario del workflow.
 - Local: `SCREEN_GEOMETRY=1600x900x24` en `.env`.
 
+### Zona horaria
+
+El reloj del panel usa `TZ` (por defecto `America/Argentina/Buenos_Aires`).
+Cambiala en `.env`, por ejemplo `TZ=Europe/Madrid`.
+
 ### Aplicaciones
 
 Agregá paquetes al `Dockerfile` (línea del `apt-get install`) y reconstruí:
